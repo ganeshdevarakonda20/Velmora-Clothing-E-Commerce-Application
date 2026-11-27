@@ -104,7 +104,16 @@ public class Product {
 	}
 
 	public String getBrand() {
-		return brand;
+		if (brand != null && !brand.trim().isEmpty()) {
+			return brand;
+		}
+		if (name != null) {
+			String[] parts = name.trim().split("\\s+");
+			if (parts.length > 0 && !parts[0].isEmpty()) {
+				return parts[0];
+			}
+		}
+		return "VELMORA";
 	}
 
 	public void setBrand(String brand) {

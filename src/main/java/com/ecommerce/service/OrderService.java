@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ecommerce.dto.OrderItemResponseDto;
 import com.ecommerce.dto.OrderRequestDto;
 import com.ecommerce.dto.OrderResponseDto;
+import com.ecommerce.entity.Address;
 import com.ecommerce.entity.Cart;
 import com.ecommerce.entity.CartItem;
 import com.ecommerce.entity.Order;
@@ -19,6 +20,7 @@ import com.ecommerce.entity.OrderStatus;
 import com.ecommerce.entity.Product;
 import com.ecommerce.entity.User;
 import com.ecommerce.exception.ResourceNotFoundException;
+import com.ecommerce.repository.AddressRepository;
 import com.ecommerce.repository.CartItemRepository;
 import com.ecommerce.repository.CartRepository;
 import com.ecommerce.repository.OrderItemRepository;
@@ -48,6 +50,9 @@ public class OrderService {
     @Autowired
     private OrderItemRepository orderItemRepository;
 
+    @Autowired
+    private AddressRepository addressRepository;
+
     public OrderResponseDto mapToOrderResponseDto(Order order) {
         OrderResponseDto dto = new OrderResponseDto();
         dto.setOrderId(order.getOrderId());
@@ -58,6 +63,7 @@ public class OrderService {
         dto.setPaymentMethod(order.getPaymentMethod());
         dto.setCreatedDate(order.getCreatedDate());
         dto.setLastLoginDate(order.getLastLoginDate());
+        dto.setShippingAddress(order.getUser() != null ? order.getUser().getAddress() : "");
 
         List<OrderItemResponseDto> itemDtos = new ArrayList<>();
         if (order.getOrderItems() != null) {
@@ -88,6 +94,21 @@ public class OrderService {
             throw new RuntimeException("Cart is empty. Please add products before placing an order.");
         }
 
+        if (dto.getShippingAddress() != null && !dto.getShippingAddress().isBlank()) {
+            user.setAddress(dto.getShippingAddress());
+            userRepository.save(user);
+
+            // Also synchronize with addresses table
+            try {
+                Address address = addressRepository.findFirstByUserUserId(userId).orElse(new Address());
+                address.setUser(user);
+                address.setStreet(dto.getShippingAddress());
+                addressRepository.save(address);
+            } catch (Exception e) {
+                // Non-fatal if address table sync fails
+            }
+        }
+
         LocalDateTime now = LocalDateTime.now();
         Order order = new Order();
         order.setUser(user);
@@ -96,9 +117,8 @@ public class OrderService {
         order.setLastLoginDate(now);
         order.setStatus(OrderStatus.Confirmed);
         order.setPaymentMethod(dto.getPaymentMethod());
-        order.setTotalAmount(cart.getTotalPrice());
 
-        
+        double computedTotal = 0.0;
         List<OrderItem> orderItems = new ArrayList<>();
         for (CartItem cartItem : cart.getItems()) {
             Product product = cartItem.getProduct();
@@ -117,8 +137,11 @@ public class OrderService {
             orderItem.setQuantity(cartItem.getQuantity());
             orderItem.setPrice(product.getPrice());
             orderItems.add(orderItem);
+
+            computedTotal += product.getPrice() * cartItem.getQuantity();
         }
 
+        order.setTotalAmount(computedTotal);
         order.setOrderItems(orderItems);
         Order savedOrder = orderRepository.save(order);
 

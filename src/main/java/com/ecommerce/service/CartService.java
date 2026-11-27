@@ -66,7 +66,11 @@ public class CartService {
 		double total=0.0;
 		if(cart.getItems()!=null) {
 			for(CartItem item:cart.getItems()) {
-				total+=item.getSubTotal();
+				double itemSubTotal = item.getProduct() != null
+						? item.getQuantity() * item.getProduct().getPrice()
+						: item.getSubTotal();
+				item.setSubTotal(itemSubTotal);
+				total += itemSubTotal;
 			}
 		}
 		cart.setTotalPrice(total);
@@ -116,6 +120,7 @@ public class CartService {
 	
 	public CartResponseDto getCartByUserId(int userId) {
 		Cart cart=getOrCreateCart(userId);
+		recalculateCartTotal(cart);
 		return mapToResponseDto(cart);
 	}
 	

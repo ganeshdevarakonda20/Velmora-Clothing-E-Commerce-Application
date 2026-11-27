@@ -2,7 +2,6 @@ package com.ecommerce.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 
 public class UserRequestDto {
 	
@@ -13,15 +12,15 @@ public class UserRequestDto {
 	@Email(message = "Invalid email format")
 	private String email;
 	
-	@NotBlank(message = "Password is required")
-	@Size(min = 6, message = "Password must be atleast 6 characters")
 	private String password;
-	
-	@NotBlank(message = "Phone number is required")
 	private String phone;
-	
-	@NotBlank(message = "Address is required")
 	private String address;
+	
+	// Individual structured address components
+	private String street;
+	private String city;
+	private String state;
+	private String pincode;
 	
 	private Integer roleId;
 	
@@ -36,6 +35,21 @@ public class UserRequestDto {
 		this.password = password;
 		this.phone = phone;
 		this.address = address;
+		this.roleId = roleId;
+	}
+
+	public UserRequestDto(String name, String email, String password, String phone, String address, 
+	                      String street, String city, String state, String pincode, Integer roleId) {
+		super();
+		this.name = name;
+		this.email = email;
+		this.password = password;
+		this.phone = phone;
+		this.address = address;
+		this.street = street;
+		this.city = city;
+		this.state = state;
+		this.pincode = pincode;
 		this.roleId = roleId;
 	}
 
@@ -77,6 +91,38 @@ public class UserRequestDto {
 
 	public void setAddress(String address) {
 		this.address = address;
+	}
+
+	public String getStreet() {
+		return street;
+	}
+
+	public void setStreet(String street) {
+		this.street = street;
+	}
+
+	public String getCity() {
+		return city;
+	}
+
+	public void setCity(String city) {
+		this.city = city;
+	}
+
+	public String getState() {
+		return state;
+	}
+
+	public void setState(String state) {
+		this.state = state;
+	}
+
+	public String getPincode() {
+		return pincode;
+	}
+
+	public void setPincode(String pincode) {
+		this.pincode = pincode;
 	}
 
 	public Integer getRoleId() {

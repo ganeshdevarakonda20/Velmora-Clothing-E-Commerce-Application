@@ -75,6 +75,14 @@ public class ProductRequestDto {
 		this.price = price;
 	}
 
+	public int getStockQuantity() {
+		return stockQuantitiy;
+	}
+
+	public void setStockQuantity(int stockQuantity) {
+		this.stockQuantitiy = stockQuantity;
+	}
+
 	public int getStockQuantitiy() {
 		return stockQuantitiy;
 	}
