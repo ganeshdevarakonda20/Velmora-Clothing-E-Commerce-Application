@@ -120,7 +120,38 @@ public class ProductService {
 	}
 	
 	public List<ProductResponseDto> searchProducts(String keyword) {
-		List<Product> products = productRepository.findByNameContainingIgnoreCase(keyword);
+		String trimmed = keyword != null ? keyword.trim() : "";
+		if (trimmed.isEmpty()) {
+			return getAllProducts();
+		}
+
+		List<Product> products = productRepository.searchByKeyword(trimmed);
+
+		// Handle plural searches like "T-shirts" or "Shirts" when product names use singular forms
+		if (products.isEmpty() && trimmed.toLowerCase().endsWith("s") && trimmed.length() > 3) {
+			String singular = trimmed.substring(0, trimmed.length() - 1);
+			products = productRepository.searchByKeyword(singular);
+		}
+
+		// Handle multi-word queries (e.g. "Zara shirt") by matching all tokens across name/description/category
+		if (products.isEmpty() && trimmed.contains(" ")) {
+			String[] tokens = trimmed.toLowerCase().split("\\s+");
+			List<Product> all = productRepository.findAll();
+			products = all.stream().filter(p -> {
+				String hay = ((p.getName() != null ? p.getName() : "") + " "
+						+ (p.getDescription() != null ? p.getDescription() : "") + " "
+						+ (p.getCategory() != null && p.getCategory().getCategoryName() != null ? p.getCategory().getCategoryName() : ""))
+						.toLowerCase();
+				for (String token : tokens) {
+					String t = token.endsWith("s") && token.length() > 3 ? token.substring(0, token.length() - 1) : token;
+					if (!hay.contains(token) && !hay.contains(t)) {
+						return false;
+					}
+				}
+				return true;
+			}).collect(Collectors.toList());
+		}
+
 		List<ProductResponseDto> dtos = new ArrayList<>();
 		for (Product product : products) {
 			dtos.add(mapToResponseDto(product));

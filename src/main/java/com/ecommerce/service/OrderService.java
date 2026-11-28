@@ -66,6 +66,7 @@ public class OrderService {
         dto.setShippingAddress(order.getUser() != null ? order.getUser().getAddress() : "");
 
         List<OrderItemResponseDto> itemDtos = new ArrayList<>();
+        double itemsSum = 0.0;
         if (order.getOrderItems() != null) {
             for (OrderItem item : order.getOrderItems()) {
                 OrderItemResponseDto itemDto = new OrderItemResponseDto();
@@ -74,10 +75,16 @@ public class OrderService {
                 itemDto.setProductName(item.getProduct().getName());
                 itemDto.setPrice(item.getPrice());
                 itemDto.setQuantity(item.getQuantity());
-                itemDto.setSubTotal(item.getQuantity() * item.getPrice());
+                double sub = item.getQuantity() * item.getPrice();
+                itemDto.setSubTotal(sub);
                 itemDto.setImageUrl(item.getProduct().getImageUrl());
                 itemDtos.add(itemDto);
+                itemsSum += sub;
             }
+        }
+
+        if (dto.getTotalAmount() <= 0 && itemsSum > 0) {
+            dto.setTotalAmount(itemsSum);
         }
 
         dto.setItems(itemDtos);
@@ -98,11 +105,27 @@ public class OrderService {
             user.setAddress(dto.getShippingAddress());
             userRepository.save(user);
 
-            // Also synchronize with addresses table
+            // Parse street, city - pincode, state cleanly into addresses table without overwriting with name/phone
             try {
                 Address address = addressRepository.findFirstByUserUserId(userId).orElse(new Address());
                 address.setUser(user);
-                address.setStreet(dto.getShippingAddress());
+                String[] parts = dto.getShippingAddress().split(",");
+                if (parts.length >= 1) {
+                    address.setStreet(parts[0].trim());
+                }
+                if (parts.length >= 2) {
+                    String cityPart = parts[1].trim();
+                    if (cityPart.contains("-")) {
+                        String[] cp = cityPart.split("-", 2);
+                        address.setCity(cp[0].trim());
+                        address.setPincode(cp[1].trim());
+                    } else {
+                        address.setCity(cityPart);
+                    }
+                }
+                if (parts.length >= 3) {
+                    address.setState(parts[2].trim());
+                }
                 addressRepository.save(address);
             } catch (Exception e) {
                 // Non-fatal if address table sync fails
