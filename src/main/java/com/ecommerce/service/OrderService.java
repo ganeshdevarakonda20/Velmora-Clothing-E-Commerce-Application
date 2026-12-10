@@ -3,6 +3,7 @@ package com.ecommerce.service;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -17,6 +18,8 @@ import com.ecommerce.entity.CartItem;
 import com.ecommerce.entity.Order;
 import com.ecommerce.entity.OrderItem;
 import com.ecommerce.entity.OrderStatus;
+import com.ecommerce.entity.Payment;
+import com.ecommerce.entity.PaymentStatus;
 import com.ecommerce.entity.Product;
 import com.ecommerce.entity.User;
 import com.ecommerce.exception.ResourceNotFoundException;
@@ -25,6 +28,7 @@ import com.ecommerce.repository.CartItemRepository;
 import com.ecommerce.repository.CartRepository;
 import com.ecommerce.repository.OrderItemRepository;
 import com.ecommerce.repository.OrderRepository;
+import com.ecommerce.repository.PaymentRepository;
 import com.ecommerce.repository.ProductRepository;
 import com.ecommerce.repository.UserRepository;
 
@@ -53,6 +57,9 @@ public class OrderService {
     @Autowired
     private AddressRepository addressRepository;
 
+    @Autowired
+    private PaymentRepository paymentRepository;
+
     public OrderResponseDto mapToOrderResponseDto(Order order) {
         OrderResponseDto dto = new OrderResponseDto();
         dto.setOrderId(order.getOrderId());
@@ -63,7 +70,12 @@ public class OrderService {
         dto.setPaymentMethod(order.getPaymentMethod());
         dto.setCreatedDate(order.getCreatedDate());
         dto.setLastLoginDate(order.getLastLoginDate());
-        dto.setShippingAddress(order.getUser() != null ? order.getUser().getAddress() : "");
+        String savedShipping = order.getShippingAddress();
+        if (savedShipping != null && !savedShipping.isBlank()) {
+            dto.setShippingAddress(savedShipping);
+        } else {
+            dto.setShippingAddress(order.getUser() != null ? order.getUser().getAddress() : "");
+        }
 
         List<OrderItemResponseDto> itemDtos = new ArrayList<>();
         double itemsSum = 0.0;
@@ -92,6 +104,30 @@ public class OrderService {
     }
 
     public OrderResponseDto placeOrder(int userId, OrderRequestDto dto) {
+        String method = (dto.getPaymentMethod() != null && !dto.getPaymentMethod().isBlank())
+                ? dto.getPaymentMethod()
+                : "Cash on Delivery (COD)";
+        PaymentStatus initialPaymentStatus = method.toUpperCase().contains("COD")
+                ? PaymentStatus.Pending
+                : PaymentStatus.Completed;
+        String txnId = "COD-" + UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase();
+        return createOrderAndPayment(userId, dto.getShippingAddress(), method, initialPaymentStatus, txnId);
+    }
+
+    public OrderResponseDto placeOrderWithVerifiedPayment(
+            int userId,
+            String shippingAddress,
+            String paymentMethod,
+            String transactionId) {
+        return createOrderAndPayment(userId, shippingAddress, paymentMethod, PaymentStatus.Completed, transactionId);
+    }
+
+    private OrderResponseDto createOrderAndPayment(
+            int userId,
+            String shippingAddress,
+            String paymentMethod,
+            PaymentStatus paymentStatus,
+            String transactionId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with ID = " + userId));
         Cart cart = cartRepository.findByUserUserId(userId)
@@ -101,15 +137,15 @@ public class OrderService {
             throw new RuntimeException("Cart is empty. Please add products before placing an order.");
         }
 
-        if (dto.getShippingAddress() != null && !dto.getShippingAddress().isBlank()) {
-            user.setAddress(dto.getShippingAddress());
+        if (shippingAddress != null && !shippingAddress.isBlank()) {
+            user.setAddress(shippingAddress);
             userRepository.save(user);
 
             // Parse street, city - pincode, state cleanly into addresses table without overwriting with name/phone
             try {
                 Address address = addressRepository.findFirstByUserUserId(userId).orElse(new Address());
                 address.setUser(user);
-                String[] parts = dto.getShippingAddress().split(",");
+                String[] parts = shippingAddress.split(",");
                 if (parts.length >= 1) {
                     address.setStreet(parts[0].trim());
                 }
@@ -139,7 +175,8 @@ public class OrderService {
         order.setCreatedDate(now);
         order.setLastLoginDate(now);
         order.setStatus(OrderStatus.Confirmed);
-        order.setPaymentMethod(dto.getPaymentMethod());
+        order.setPaymentMethod(paymentMethod);
+        order.setShippingAddress(shippingAddress);
 
         double computedTotal = 0.0;
         List<OrderItem> orderItems = new ArrayList<>();
@@ -150,10 +187,9 @@ public class OrderService {
                         + ". Available stock: " + product.getStockQuantity());
             }
 
-            
             product.setStockQuantity(product.getStockQuantity() - cartItem.getQuantity());
             productRepository.save(product);
-            
+
             OrderItem orderItem = new OrderItem();
             orderItem.setOrder(order);
             orderItem.setProduct(product);
@@ -168,12 +204,28 @@ public class OrderService {
         order.setOrderItems(orderItems);
         Order savedOrder = orderRepository.save(order);
 
+        Payment payment = new Payment();
+        payment.setOrder(savedOrder);
+        payment.setUser(user);
+        payment.setAmount(computedTotal);
+        payment.setPaymentMethod(paymentMethod);
+        payment.setPaymentStatus(paymentStatus);
+        payment.setTransactionId(transactionId);
+        payment.setPaymentDate(now);
+        paymentRepository.save(payment);
+
         cartItemRepository.deleteByCartCartId(cart.getCartId());
         cart.getItems().clear();
         cart.setTotalPrice(0.0);
         cartRepository.save(cart);
 
         return mapToOrderResponseDto(savedOrder);
+    }
+
+    public int getOrderOwnerId(int orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found with ID = " + orderId));
+        return order.getUser().getUserId();
     }
 
     public OrderResponseDto getOrderById(int orderId) {
@@ -229,6 +281,17 @@ public class OrderService {
 
         order.setStatus(OrderStatus.Cancelled);
         Order updatedOrder = orderRepository.save(order);
+
+        paymentRepository.findByOrder_OrderId(orderId).ifPresent(payment -> {
+            if (payment.getPaymentStatus() == PaymentStatus.Completed) {
+                payment.setPaymentStatus(PaymentStatus.Refunded);
+                paymentRepository.save(payment);
+            } else if (payment.getPaymentStatus() == PaymentStatus.Pending) {
+                payment.setPaymentStatus(PaymentStatus.Failed);
+                paymentRepository.save(payment);
+            }
+        });
+
         return mapToOrderResponseDto(updatedOrder);
     }
 }

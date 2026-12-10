@@ -59,7 +59,7 @@ public class ProductService {
 		product.setName(dto.getName());
 		product.setDescription(dto.getDescription());
 		product.setPrice(dto.getPrice());
-		product.setStockQuantity(dto.getStockQuantitiy());
+		product.setStockQuantity(dto.getStockQuantity());
 		product.setBrand(dto.getBrand());
 		product.setSize(dto.getSize());
 		product.setColor(dto.getColor());
@@ -168,7 +168,7 @@ public class ProductService {
 		existingProduct.setName(dto.getName());
 		existingProduct.setDescription(dto.getDescription());
 		existingProduct.setPrice(dto.getPrice());
-		existingProduct.setStockQuantity(dto.getStockQuantitiy());
+		existingProduct.setStockQuantity(dto.getStockQuantity());
 		existingProduct.setBrand(dto.getBrand());
 		existingProduct.setSize(dto.getSize());
 		existingProduct.setColor(dto.getColor());

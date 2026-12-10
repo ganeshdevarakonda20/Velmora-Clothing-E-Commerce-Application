@@ -16,11 +16,11 @@ public class ProductRequestDto {
 	
 	@NotNull(message="Price is required")
 	@DecimalMin(value="0.0", inclusive=false, message="price must be greater than zero")
-	private double price;
+	private Double price;
 	
 	@NotNull(message="Stock quantity is required ")
 	@Min(value=0, message="Stock quantity cannot be negative")
-	private int stockQuantitiy;
+	private Integer stockQuantity;
 	
 	private String brand;
 	private String size;
@@ -35,15 +35,15 @@ public class ProductRequestDto {
 	}
 
 	public ProductRequestDto(@NotBlank(message = "Name is required") String name, String description,
-			@NotNull(message = "Price is required") @DecimalMin(value = "0.0", inclusive = false, message = "price must be greater than zero") double price,
-			@NotNull(message = "Stock quantity is required ") @Min(value = 0, message = "Stock quantity cannot be negative") int stockQuantitiy,
+			@NotNull(message = "Price is required") @DecimalMin(value = "0.0", inclusive = false, message = "price must be greater than zero") Double price,
+			@NotNull(message = "Stock quantity is required ") @Min(value = 0, message = "Stock quantity cannot be negative") Integer stockQuantity,
 			String brand, String size, String color, String imageUrl,
 			@NotNull(message = "Category is required") Integer catagoryId) {
 		super();
 		this.name = name;
 		this.description = description;
 		this.price = price;
-		this.stockQuantitiy = stockQuantitiy;
+		this.stockQuantity = stockQuantity;
 		this.brand = brand;
 		this.size = size;
 		this.color = color;
@@ -67,28 +67,20 @@ public class ProductRequestDto {
 		this.description = description;
 	}
 
-	public double getPrice() {
+	public Double getPrice() {
 		return price;
 	}
 
-	public void setPrice(double price) {
+	public void setPrice(Double price) {
 		this.price = price;
 	}
 
-	public int getStockQuantity() {
-		return stockQuantitiy;
+	public Integer getStockQuantity() {
+		return stockQuantity;
 	}
 
-	public void setStockQuantity(int stockQuantity) {
-		this.stockQuantitiy = stockQuantity;
-	}
-
-	public int getStockQuantitiy() {
-		return stockQuantitiy;
-	}
-
-	public void setStockQuanitiy(int stockQuantitiy) {
-		this.stockQuantitiy = stockQuantitiy;
+	public void setStockQuantity(Integer stockQuantity) {
+		this.stockQuantity = stockQuantity;
 	}
 
 	public String getBrand() {

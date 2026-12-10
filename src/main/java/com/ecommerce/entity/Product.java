@@ -8,6 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 @Entity
 @Table(name="products")
@@ -29,7 +30,7 @@ public class Product {
 	@Column(name="stock", nullable=false)
 	private int stockQuantity;
 	
-	@jakarta.persistence.Transient
+	@Column(name="brand")
 	private String brand;
 	
 	@Column(name="size")
@@ -40,6 +41,9 @@ public class Product {
 	
 	@Column(name="image_path")
 	private String imageUrl;
+	
+	@Version
+	private Long version;
 	
 	@ManyToOne
 	@JoinColumn(name="category_id", nullable=false)

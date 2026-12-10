@@ -42,7 +42,7 @@ public class CartItemResponseDto {
 		this.productId = productId;
 	}
 
-	public String getProdctName() {
+	public String getProductName() {
 		return productName;
 	}
 

@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.ecommerce.dto.UserRequestDto;
 import com.ecommerce.dto.UserResponseDto;
-import com.ecommerce.entity.User;
+import com.ecommerce.security.SecurityUtils;
 import com.ecommerce.service.UserService;
 
 import jakarta.validation.Valid;
@@ -28,6 +28,9 @@ public class UserController {
 	
 	@Autowired
 	UserService userService;
+
+	@Autowired
+	SecurityUtils securityUtils;
 	
 	@PostMapping
 	public ResponseEntity<UserResponseDto> addUser(@Valid @RequestBody UserRequestDto dto) {
@@ -37,12 +40,14 @@ public class UserController {
 	
 	@GetMapping("/{userId}")
 	public ResponseEntity<UserResponseDto> getUserById(@PathVariable int userId) {
+		securityUtils.requireOwnerOrAdmin(userId);
 		UserResponseDto user=userService.getUserById(userId);
 		return ResponseEntity.ok(user);
 	}
 	
 	@GetMapping("/email/{email}")
 	public ResponseEntity<UserResponseDto> getUserByEmail(@PathVariable String email){
+		securityUtils.requireOwnerOrAdmin(email);
 		UserResponseDto user=userService.getUserByEmail(email);
 		return ResponseEntity.ok(user);
 	}
@@ -56,6 +61,10 @@ public class UserController {
 	
 	@PutMapping("/{userId}")
 	public ResponseEntity<UserResponseDto> updateUser(@PathVariable int userId,@Valid @RequestBody UserRequestDto dto) {
+		securityUtils.requireOwnerOrAdmin(userId);
+		if (!securityUtils.isAdmin()) {
+			dto.setRoleId(null);
+		}
 		UserResponseDto updatedUser=userService.updateUser(userId,dto);
 		return ResponseEntity.ok(updatedUser);
 	}

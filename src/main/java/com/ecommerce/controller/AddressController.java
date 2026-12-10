@@ -19,6 +19,7 @@ import com.ecommerce.entity.User;
 import com.ecommerce.exception.ResourceNotFoundException;
 import com.ecommerce.repository.AddressRepository;
 import com.ecommerce.repository.UserRepository;
+import com.ecommerce.security.SecurityUtils;
 
 @RestController
 @RequestMapping("/api/addresses")
@@ -30,14 +31,19 @@ public class AddressController {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private SecurityUtils securityUtils;
+
     @GetMapping("/user/{userId}")
     public ResponseEntity<List<Address>> getAddressesByUserId(@PathVariable int userId) {
+        securityUtils.requireOwnerOrAdmin(userId);
         List<Address> addresses = addressRepository.findByUserUserId(userId);
         return ResponseEntity.ok(addresses);
     }
 
     @PostMapping("/user/{userId}")
     public ResponseEntity<Address> createAddress(@PathVariable int userId, @RequestBody Address address) {
+        securityUtils.requireOwnerOrAdmin(userId);
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with ID = " + userId));
         address.setUser(user);
@@ -49,6 +55,7 @@ public class AddressController {
     public ResponseEntity<Address> updateAddress(@PathVariable int addressId, @RequestBody Address updated) {
         Address address = addressRepository.findById(addressId)
                 .orElseThrow(() -> new ResourceNotFoundException("Address not found with ID = " + addressId));
+        securityUtils.requireOwnerOrAdmin(address.getUser().getUserId());
         if (updated.getStreet() != null) address.setStreet(updated.getStreet());
         if (updated.getCity() != null) address.setCity(updated.getCity());
         if (updated.getState() != null) address.setState(updated.getState());
@@ -59,7 +66,10 @@ public class AddressController {
 
     @DeleteMapping("/{addressId}")
     public ResponseEntity<String> deleteAddress(@PathVariable int addressId) {
-        addressRepository.deleteById(addressId);
+        Address address = addressRepository.findById(addressId)
+                .orElseThrow(() -> new ResourceNotFoundException("Address not found with ID = " + addressId));
+        securityUtils.requireOwnerOrAdmin(address.getUser().getUserId());
+        addressRepository.delete(address);
         return ResponseEntity.ok("Address deleted successfully");
     }
 }

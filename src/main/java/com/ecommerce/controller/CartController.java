@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.ecommerce.dto.CartItemRequestDto;
 import com.ecommerce.dto.CartResponseDto;
+import com.ecommerce.security.SecurityUtils;
 import com.ecommerce.service.CartService;
 
 import jakarta.validation.Valid;
@@ -25,15 +26,20 @@ public class CartController {
 	
 	@Autowired
 	private CartService cartService;
+
+	@Autowired
+	private SecurityUtils securityUtils;
 	
 	@PostMapping("/user/{userId}/items")
 	public ResponseEntity<CartResponseDto> addItemToCart(@PathVariable int userId,@Valid @RequestBody CartItemRequestDto dto){
+		securityUtils.requireOwnerOrAdmin(userId);
 		CartResponseDto response=cartService.addItemToCart(userId, dto);
 		return new ResponseEntity<>(response,HttpStatus.CREATED);
 	}
 	
 	@GetMapping("/user/{userId}")
 	public ResponseEntity<CartResponseDto> getCartByUserId(@PathVariable int userId){
+		securityUtils.requireOwnerOrAdmin(userId);
 		CartResponseDto response=cartService.getCartByUserId(userId);
 		
 		return ResponseEntity.ok(response);
@@ -41,18 +47,21 @@ public class CartController {
 	
 	@PutMapping("/user/{userId}/items/{cartItemId}")
 	public ResponseEntity<CartResponseDto> updateItemQuantity(@PathVariable int userId,@PathVariable int cartItemId,@RequestParam int quantity){
+		securityUtils.requireOwnerOrAdmin(userId);
 		CartResponseDto response=cartService.updateItemQuantity(userId, cartItemId, quantity);
 		return ResponseEntity.ok(response);
 	}
 	
 	@DeleteMapping("/user/{userId}/items/{cartItemId}")
 	public ResponseEntity<CartResponseDto> removeItemFromCart(@PathVariable int userId,@PathVariable int cartItemId){
+		securityUtils.requireOwnerOrAdmin(userId);
 		CartResponseDto response=cartService.removeItemFromCart(userId, cartItemId);
 		return ResponseEntity.ok(response);
 	}
 	
 	@DeleteMapping("/user/{userId}")
 	public ResponseEntity<String> clearCart(@PathVariable int userId){
+		securityUtils.requireOwnerOrAdmin(userId);
 		cartService.clearEntireCart(userId);
 		return ResponseEntity.ok("Cart cleared successfully");
 	}

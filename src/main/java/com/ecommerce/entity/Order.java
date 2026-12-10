@@ -46,6 +46,9 @@ public class Order {
     @Column(name = "payment_method")
     private String paymentMethod;
 
+    @Column(name = "shipping_address", length = 1000)
+    private String shippingAddress;
+
     @Column(name = "created_date", nullable = false)
     private LocalDateTime createdDate;
 
@@ -120,6 +123,14 @@ public class Order {
 
     public void setPaymentMethod(String paymentMethod) {
         this.paymentMethod = paymentMethod;
+    }
+
+    public String getShippingAddress() {
+        return shippingAddress;
+    }
+
+    public void setShippingAddress(String shippingAddress) {
+        this.shippingAddress = shippingAddress;
     }
 
     public LocalDateTime getCreatedDate() {

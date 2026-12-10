@@ -58,6 +58,7 @@ public class SecurityConfig {
                 
                 // Admin-only user and role management
                 .requestMatchers("/api/roles/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.POST, "/api/users").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/users").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/users/**").hasRole("ADMIN")
                 

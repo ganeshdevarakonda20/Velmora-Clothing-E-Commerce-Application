@@ -13,8 +13,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.ecommerce.dto.OrderResponseDto;
 import com.ecommerce.dto.PaymentRequestDto;
 import com.ecommerce.dto.PaymentResponseDto;
+import com.ecommerce.dto.RazorpayOrderResponseDto;
+import com.ecommerce.dto.RazorpayVerifyRequestDto;
+import com.ecommerce.security.SecurityUtils;
+import com.ecommerce.service.OrderService;
 import com.ecommerce.service.PaymentService;
 
 import jakarta.validation.Valid;
@@ -25,21 +30,49 @@ public class PaymentController {
 	
 	@Autowired
     private PaymentService paymentService;
+
+	@Autowired
+    private OrderService orderService;
+
+	@Autowired
+    private SecurityUtils securityUtils;
+
+    @PostMapping("/razorpay/create-order/{userId}")
+    public ResponseEntity<RazorpayOrderResponseDto> createRazorpayOrder(@PathVariable int userId) {
+        securityUtils.requireOwnerOrAdmin(userId);
+        return ResponseEntity.ok(paymentService.createRazorpayOrder(userId));
+    }
+
+    @PostMapping("/razorpay/verify/{userId}")
+    public ResponseEntity<OrderResponseDto> verifyRazorpayPayment(
+            @PathVariable int userId,
+            @Valid @RequestBody RazorpayVerifyRequestDto dto) {
+        securityUtils.requireOwnerOrAdmin(userId);
+        OrderResponseDto order = paymentService.verifyAndPlaceRazorpayOrder(userId, dto);
+        return new ResponseEntity<>(order, HttpStatus.CREATED);
+    }
+
     @PostMapping("/process")
     public ResponseEntity<PaymentResponseDto> processPayment(@Valid @RequestBody PaymentRequestDto dto) {
+        securityUtils.requireOwnerOrAdmin(orderService.getOrderOwnerId(dto.getOrderId()));
         PaymentResponseDto response = paymentService.processPayment(dto);
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
     @GetMapping("/{paymentId}")
     public ResponseEntity<PaymentResponseDto> getPaymentById(@PathVariable int paymentId) {
-        return ResponseEntity.ok(paymentService.getPaymentById(paymentId));
+        PaymentResponseDto payment = paymentService.getPaymentById(paymentId);
+        securityUtils.requireOwnerOrAdmin(payment.getUserId());
+        return ResponseEntity.ok(payment);
     }
     @GetMapping("/order/{orderId}")
     public ResponseEntity<PaymentResponseDto> getPaymentByOrderId(@PathVariable int orderId) {
-        return ResponseEntity.ok(paymentService.getPaymentByOrderId(orderId));
+        PaymentResponseDto payment = paymentService.getPaymentByOrderId(orderId);
+        securityUtils.requireOwnerOrAdmin(payment.getUserId());
+        return ResponseEntity.ok(payment);
     }
     @GetMapping("/user/{userId}")
     public ResponseEntity<List<PaymentResponseDto>> getPaymentsByUserId(@PathVariable int userId) {
+        securityUtils.requireOwnerOrAdmin(userId);
         return ResponseEntity.ok(paymentService.getPaymentsByUserId(userId));
     }
     @GetMapping
