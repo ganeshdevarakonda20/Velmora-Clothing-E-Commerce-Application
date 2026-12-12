@@ -106,6 +106,15 @@ public class DataSeeder implements CommandLineRunner {
         "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=800&q=85"
     };
 
+    private static final String[] WOMEN_PANTS_JEANS_PHOTOS = {
+        "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=800&q=85",
+        "https://images.unsplash.com/photo-1584370848010-d7fe6bc767ec?auto=format&fit=crop&w=800&q=85",
+        "https://images.unsplash.com/photo-1506629082955-511b1aa562c8?auto=format&fit=crop&w=800&q=85",
+        "https://images.unsplash.com/photo-1551854838-212c50b4c184?auto=format&fit=crop&w=800&q=85",
+        "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=800&q=85",
+        "https://images.unsplash.com/photo-1509551388413-e18d0ac5d495?auto=format&fit=crop&w=800&q=85"
+    };
+
     private static final String[] WOMEN_DRESS_PHOTOS = {
         "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=800&q=85",
         "https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=800&q=85",
@@ -176,7 +185,10 @@ public class DataSeeder implements CommandLineRunner {
             createProduct("FLYING MACHINE Distressed Charcoal Jeans", "Stretchable slim fit denim with subtle whiskering.", 1899, 50, "FLYING MACHINE", "30", "Charcoal", PANTS_JEANS_PHOTOS[4], categoryMap.get("Jeans"))
         ));
 
-        // 4. Ensure every product has an image strictly matching its category & product type
+        // 4. Seed curated Men & Women catalog across brands if not already present
+        seedCuratedMenAndWomenCatalog(categoryMap);
+
+        // 5. Ensure every product has an image strictly matching its category & product type
         assignCategoryRelevantImages();
     }
 
@@ -254,12 +266,78 @@ public class DataSeeder implements CommandLineRunner {
         }
     }
 
+    private void seedCuratedMenAndWomenCatalog(Map<String, Category> categoryMap) {
+        List<Product> existing = productRepository.findAll();
+        Set<String> existingNames = new HashSet<>();
+        for (Product p : existing) {
+            if (p.getName() != null) {
+                existingNames.add(p.getName().trim().toLowerCase());
+            }
+        }
+
+        List<Product> candidates = Arrays.asList(
+            // Men's Shirts
+            createProduct("SNITCH Textured Popcorn Cuban Shirt", "Men's breathable textured resort-collar shirt in relaxed modern fit.", 1399, 45, "SNITCH", "L", "Ivory", SHIRT_PHOTOS[1], categoryMap.get("Shirts")),
+            createProduct("RARE RABBIT Luxury Linen Mandarin Shirt", "Men's pure European linen mandarin-collar shirt with mother-of-pearl buttons.", 2899, 35, "RARE RABBIT", "M", "Sage Green", SHIRT_PHOTOS[2], categoryMap.get("Shirts")),
+            createProduct("LEVI'S Classic Oxford Button-Down Shirt", "Men's timeless brushed cotton Oxford shirt for work and weekend.", 2199, 40, "LEVI'S", "L", "Sky Blue", SHIRT_PHOTOS[3], categoryMap.get("Shirts")),
+            createProduct("H&M Relaxed Corduroy Overshirt", "Men's heavyweight soft-wale corduroy overshirt with twin chest pockets.", 2499, 30, "H&M", "M", "Espresso", SHIRT_PHOTOS[4], categoryMap.get("Shirts")),
+            createProduct("SUPERDRY Vintage Madras Check Shirt", "Men's yarn-dyed cotton check shirt with washed vintage finish.", 2699, 32, "SUPERDRY", "L", "Navy Check", SHIRT_PHOTOS[5], categoryMap.get("Shirts")),
+
+            // Men's T-Shirts
+            createProduct("SNITCH Drop-Shoulder Waffle Knit Tee", "Men's heavyweight waffle-knit oversized t-shirt in clean solid tone.", 1199, 55, "SNITCH", "M", "Forest Green", TSHIRT_PHOTOS[2], categoryMap.get("T-Shirts")),
+            createProduct("THE SOULED STORE Oversized Street Graphic Tee", "Men's 240 GSM pure cotton drop-shoulder graphic streetwear t-shirt.", 999, 60, "THE SOULED STORE", "L", "Jet Black", TSHIRT_PHOTOS[3], categoryMap.get("T-Shirts")),
+            createProduct("RARE RABBIT Mercerized Polo T-Shirt", "Men's silky mercerized cotton knit polo with contrast tipping.", 2299, 35, "RARE RABBIT", "M", "Burgundy", TSHIRT_PHOTOS[4], categoryMap.get("T-Shirts")),
+
+            // Men's Pants & Jeans
+            createProduct("SNITCH Baggy Utility Cargo Trousers", "Men's multi-pocket ripstop cotton cargo pants with relaxed straight leg.", 1999, 45, "SNITCH", "32", "Khaki", PANTS_JEANS_PHOTOS[5], categoryMap.get("Pants")),
+            createProduct("RARE RABBIT Slim Tapered Stretch Chinos", "Men's tailored cotton-elastane chinos engineered for crisp everyday comfort.", 2599, 38, "RARE RABBIT", "32", "Stone Beige", PANTS_JEANS_PHOTOS[6], categoryMap.get("Pants")),
+            createProduct("LEVI'S 501 Original Straight Fit Jeans", "Men's iconic straight-leg button-fly denim in vintage mid-wash.", 3299, 40, "LEVI'S", "32", "Mid Indigo", PANTS_JEANS_PHOTOS[7], categoryMap.get("Jeans")),
+
+            // Women's Shirts & Tops
+            createProduct("ZARA Women Poplin Oversized Button Shirt", "Women's crisp cotton poplin boyfriend shirt with dropped shoulders.", 2299, 40, "ZARA", "S", "Crisp White", WOMEN_TOP_PHOTOS[1], categoryMap.get("Women Tops")),
+            createProduct("H&M Women Linen Blend Relaxed Shirt", "Women's airy linen-viscose resort shirt tailored for effortless summer layering.", 1799, 45, "H&M", "M", "Soft Beige", WOMEN_TOP_PHOTOS[2], categoryMap.get("Women Tops")),
+            createProduct("ZARA Women Ribbed Square-Neck Crop Top", "Women's sculpted stretch-rib knit top with flattering square neckline.", 1299, 50, "ZARA", "S", "Espresso", WOMEN_TOP_PHOTOS[3], categoryMap.get("Women Tops")),
+            createProduct("SUPERDRY Women Vintage Graphic Boxy Tee", "Women's soft-wash cotton boxy t-shirt with subtle chest emblem.", 1499, 36, "SUPERDRY", "M", "Blush Pink", WOMEN_TOP_PHOTOS[4], categoryMap.get("T-Shirts")),
+
+            // Women's Pants & Jeans
+            createProduct("ZARA Women High-Waist Wide-Leg Trousers", "Women's tailored high-rise pleated wide-leg trousers with fluid drape.", 2799, 35, "ZARA", "28", "Cream", WOMEN_PANTS_JEANS_PHOTOS[0], categoryMap.get("Pants")),
+            createProduct("LEVI'S Women Ribcage Straight Ankle Jeans", "Women's highest-rise straight-fit vintage denim with ankle crop.", 2999, 40, "LEVI'S", "28", "Light Wash", WOMEN_PANTS_JEANS_PHOTOS[1], categoryMap.get("Jeans")),
+            createProduct("H&M Women Relaxed Mom Fit High Jeans", "Women's rigid cotton denim in classic high-waisted tapered mom silhouette.", 2199, 42, "H&M", "30", "Vintage Blue", WOMEN_PANTS_JEANS_PHOTOS[2], categoryMap.get("Jeans")),
+
+            // Women's Dresses & Co-ords
+            createProduct("H&M Women Floral Wrap Midi Dress", "Women's breezy georgette wrap midi dress with flutter sleeves.", 2499, 30, "H&M", "S", "Sage Floral", WOMEN_DRESS_PHOTOS[1], categoryMap.get("Women Dresses")),
+            createProduct("ZARA Women Pleated Halter Cocktail Dress", "Women's flowing pleated satin halter dress for evening occasions.", 3799, 25, "ZARA", "M", "Midnight Black", WOMEN_DRESS_PHOTOS[2], categoryMap.get("Women Dresses")),
+            createProduct("ZARA Women Linen Blazer & Short Co-ord Set", "Women's tailored single-breasted linen blazer with matching high-waist shorts.", 3999, 24, "ZARA", "M", "Sand", COORD_PHOTOS[1], categoryMap.get("Co-ord Sets")),
+
+            // Men's & Women's Kurtas & Track Pants
+            createProduct("RARE RABBIT Men Embroidered Bandhgala Kurta", "Men's festive cotton-silk short kurta with subtle collar embroidery.", 2699, 30, "RARE RABBIT", "L", "Ivory Gold", KURTA_ETHNIC_PHOTOS[0], categoryMap.get("Kurtas")),
+            createProduct("ZARA Women Chikankari Cotton Straight Kurta", "Women's breathable handloom-inspired straight kurta with delicate threadwork.", 2199, 35, "ZARA", "M", "Powder Blue", KURTA_ETHNIC_PHOTOS[1], categoryMap.get("Kurtas")),
+            createProduct("SUPERDRY Men Heavyweight Fleece Track Pants", "Men's brushed-fleece tapered joggers with zip pockets and embroidered logo.", 2499, 40, "SUPERDRY", "L", "Heather Grey", TRACK_PANTS_PHOTOS[0], categoryMap.get("Track Pants")),
+            createProduct("H&M Women High-Waist Relaxed Joggers", "Women's soft organic cotton-blend wide joggers with elasticated cuffs.", 1599, 45, "H&M", "S", "Oatmeal", TRACK_PANTS_PHOTOS[1], categoryMap.get("Track Pants"))
+        );
+
+        List<Product> toSave = new ArrayList<>();
+        for (Product candidate : candidates) {
+            if (candidate.getCategory() == null) continue;
+            String key = candidate.getName().trim().toLowerCase();
+            if (!existingNames.contains(key)) {
+                toSave.add(candidate);
+                existingNames.add(key);
+            }
+        }
+
+        if (!toSave.isEmpty()) {
+            productRepository.saveAll(toSave);
+        }
+    }
+
     private String[] resolvePoolForProduct(Product p) {
         String catName = (p.getCategory() != null && p.getCategory().getCategoryName() != null)
                 ? p.getCategory().getCategoryName().toLowerCase()
                 : "";
         String prodName = p.getName() != null ? p.getName().toLowerCase() : "";
         String combined = catName + " " + prodName;
+        boolean isWomen = prodName.contains("women") || prodName.contains("ladies") || catName.contains("women");
 
         if (catName.contains("footwear") || prodName.contains("shoe") || prodName.contains("sneaker")
                 || prodName.contains("loafer") || prodName.contains("heel") || prodName.contains("boot")
@@ -272,7 +350,8 @@ public class DataSeeder implements CommandLineRunner {
         if (catName.contains("dress") || prodName.contains("dress") || prodName.contains("gown")) {
             return WOMEN_DRESS_PHOTOS;
         }
-        if (catName.contains("women top") || prodName.contains("corset") || prodName.contains("blouse") || prodName.contains("crop")) {
+        if (catName.contains("women top") || prodName.contains("corset") || prodName.contains("blouse") || prodName.contains("crop")
+                || (isWomen && (prodName.contains("shirt") || prodName.contains("tee") || prodName.contains("top")))) {
             return WOMEN_TOP_PHOTOS;
         }
         if (catName.contains("kurta") || prodName.contains("kurta") || prodName.contains("ethnic") || prodName.contains("sherwani")) {
@@ -286,7 +365,7 @@ public class DataSeeder implements CommandLineRunner {
         }
         if (catName.contains("pant") || catName.contains("jean") || catName.contains("cargo") || catName.contains("denim")
                 || prodName.contains("pant") || prodName.contains("jean") || prodName.contains("cargo") || prodName.contains("trouser") || prodName.contains("chino")) {
-            return PANTS_JEANS_PHOTOS;
+            return isWomen ? WOMEN_PANTS_JEANS_PHOTOS : PANTS_JEANS_PHOTOS;
         }
         if (catName.contains("t-shirt") || prodName.contains("t-shirt") || prodName.contains("tee")) {
             return TSHIRT_PHOTOS;
