@@ -21,14 +21,11 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      - name: Grant execute permission for Maven Wrapper
-        run: chmod +x mvnw
-
       - name: Run JUnit 5 & Mockito Unit Tests
-        run: ./mvnw test -Dtest=*ServiceTest
+        run: mvn test -Dtest=*ServiceTest
 
       - name: Package Application JAR
-        run: ./mvnw package -DskipTests
+        run: mvn package -DskipTests
 
       - name: Trigger Render Deployment
         if: github.event_name == 'push'
