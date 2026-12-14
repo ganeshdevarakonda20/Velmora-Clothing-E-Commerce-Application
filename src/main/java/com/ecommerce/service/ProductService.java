@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -52,6 +54,7 @@ public class ProductService {
 		return dto;
 	}
 	
+	@CacheEvict(value = "products", allEntries = true)
 	public ProductResponseDto addProduct(ProductRequestDto dto) {
 		Category category = categoryRepository.findById(dto.getCategoryId())
 				.orElseThrow(() -> new ResourceNotFoundException("Category not found with ID = " + dto.getCategoryId()));
@@ -70,12 +73,14 @@ public class ProductService {
 		return mapToResponseDto(savedProduct);
 	}
 	
+	@Cacheable(value = "products", key = "#productId")
 	public ProductResponseDto getProductById(int productId) {
 		Product product = productRepository.findById(productId)
 				.orElseThrow(() -> new ResourceNotFoundException("Product not found with ID = " + productId));
 		return mapToResponseDto(product);
 	}
 	
+	@Cacheable(value = "products", key = "'all'")
 	public List<ProductResponseDto> getAllProducts() {
 		List<Product> products = productRepository.findAll();
 		List<ProductResponseDto> dtos = new ArrayList<>();
@@ -106,6 +111,7 @@ public class ProductService {
 		);
 	}
 	
+	@Cacheable(value = "products", key = "'cat_' + #categoryId")
 	public List<ProductResponseDto> findProductsByCategory(int categoryId) {
 		if (!categoryRepository.existsById(categoryId)) {
 			throw new ResourceNotFoundException("Products not found with category ID = " + categoryId);
@@ -159,6 +165,7 @@ public class ProductService {
 		return dtos;
 	}
 	
+	@CacheEvict(value = "products", allEntries = true)
 	public ProductResponseDto updateProduct(int productId, ProductRequestDto dto) {
 		Product existingProduct = productRepository.findById(productId)
 				.orElseThrow(() -> new ResourceNotFoundException("Product not found with ID = " + productId));
@@ -179,6 +186,7 @@ public class ProductService {
 		return mapToResponseDto(updatedProduct);
 	}
 	
+	@CacheEvict(value = "products", allEntries = true)
 	public void deleteProduct(int productId) {
 		Product product = productRepository.findById(productId)
 				.orElseThrow(() -> new ResourceNotFoundException("Product not found with ID = " + productId));

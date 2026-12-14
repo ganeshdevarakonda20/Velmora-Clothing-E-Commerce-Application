@@ -2,6 +2,8 @@ package com.ecommerce.service;
 
 import com.ecommerce.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import com.ecommerce.dto.CategoryRequestDto;
@@ -28,6 +30,7 @@ public class CategoryService {
 		
 	}
 	
+	@CacheEvict(value = {"categories", "products"}, allEntries = true)
 	public CategoryResponseDto addCategory(CategoryRequestDto dto) {
 		if(categoryRepository.existsByCategoryName(dto.getCategoryName())) {
 			throw new DuplicateResourceException("Category already exists : "+dto.getCategoryName());
@@ -39,11 +42,13 @@ public class CategoryService {
 		return mapToResponseDto(savedCategory);
 	}
 	
+	@Cacheable(value = "categories", key = "#categoryId")
 	public CategoryResponseDto getCategoryById(int categoryId) {
 		Category category=categoryRepository.findById(categoryId).orElseThrow(()->new ResourceNotFoundException("Category not found with ID = "+categoryId));
 		return mapToResponseDto(category);
 	}
 	
+	@Cacheable(value = "categories", key = "'all'")
 	public List<CategoryResponseDto>getAllCategories() {
 		List<Category> categories=categoryRepository.findAll();
 		List<CategoryResponseDto> dtos=new ArrayList<>();
@@ -53,6 +58,7 @@ public class CategoryService {
 		return dtos;
 	}
 	
+	@CacheEvict(value = {"categories", "products"}, allEntries = true)
 	public CategoryResponseDto updateCategory(int categoryId,CategoryRequestDto dto) {
 		 Category existingCategory=categoryRepository.findById(categoryId).orElseThrow(()->new ResourceNotFoundException("Category not found with ID = "+categoryId));
 		 if(!existingCategory.getCategoryName().equalsIgnoreCase(dto.getCategoryName()) && categoryRepository.existsByCategoryName(dto.getCategoryName())) {
@@ -64,6 +70,7 @@ public class CategoryService {
 		 return mapToResponseDto(savedCategory);
 	}
 	
+	@CacheEvict(value = {"categories", "products"}, allEntries = true)
 	public void deleteCategory(int categoryId) {
 		Category category=categoryRepository.findById(categoryId).orElseThrow(()->new ResourceNotFoundException("Category not found with ID = "+categoryId));
 		categoryRepository.delete(category);

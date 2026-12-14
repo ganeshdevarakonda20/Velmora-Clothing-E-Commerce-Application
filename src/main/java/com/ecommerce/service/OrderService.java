@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -103,6 +104,7 @@ public class OrderService {
         return dto;
     }
 
+    @CacheEvict(value = "products", allEntries = true)
     public OrderResponseDto placeOrder(int userId, OrderRequestDto dto) {
         String method = (dto.getPaymentMethod() != null && !dto.getPaymentMethod().isBlank())
                 ? dto.getPaymentMethod()
@@ -114,6 +116,7 @@ public class OrderService {
         return createOrderAndPayment(userId, dto.getShippingAddress(), method, initialPaymentStatus, txnId);
     }
 
+    @CacheEvict(value = "products", allEntries = true)
     public OrderResponseDto placeOrderWithVerifiedPayment(
             int userId,
             String shippingAddress,
@@ -262,6 +265,7 @@ public class OrderService {
         return mapToOrderResponseDto(updatedOrder);
     }
 
+    @CacheEvict(value = "products", allEntries = true)
     public OrderResponseDto cancelOrder(int orderId) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found with ID = " + orderId));
