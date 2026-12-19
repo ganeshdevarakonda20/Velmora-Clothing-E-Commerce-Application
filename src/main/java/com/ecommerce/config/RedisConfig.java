@@ -12,6 +12,7 @@ import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.cache.interceptor.CacheErrorHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
 import org.springframework.data.redis.cache.RedisCacheManager;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
@@ -47,10 +48,10 @@ public class RedisConfig implements CachingConfigurer {
         return new CacheErrorHandler() {
             @Override
             public void handleCacheGetError(RuntimeException exception, Cache cache, Object key) {
-                Throwable cause = exception.getCause();
-                log.warn("Redis GET failed for key '{}' in cache '{}'. Falling back to MySQL: {} | Cause: {}",
+                Throwable root = NestedExceptionUtils.getMostSpecificCause(exception);
+                log.warn("Redis GET failed for key '{}' in cache '{}'. Falling back to MySQL: {} | RootCause: {}: {}",
                         key, cache.getName(), exception.getMessage(),
-                        cause != null ? cause.getMessage() : "none");
+                        root.getClass().getSimpleName(), root.getMessage());
             }
 
             @Override
