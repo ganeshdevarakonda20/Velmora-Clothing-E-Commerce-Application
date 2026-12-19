@@ -23,7 +23,9 @@ import com.ecommerce.entity.Payment;
 import com.ecommerce.entity.PaymentStatus;
 import com.ecommerce.entity.Product;
 import com.ecommerce.entity.User;
+import com.ecommerce.event.OrderPlacedEvent;
 import com.ecommerce.exception.ResourceNotFoundException;
+import com.ecommerce.kafka.OrderEventProducer;
 import com.ecommerce.repository.AddressRepository;
 import com.ecommerce.repository.CartItemRepository;
 import com.ecommerce.repository.CartRepository;
@@ -60,6 +62,9 @@ public class OrderService {
 
     @Autowired
     private PaymentRepository paymentRepository;
+
+    @Autowired(required = false)
+    private OrderEventProducer orderEventProducer;
 
     public OrderResponseDto mapToOrderResponseDto(Order order) {
         OrderResponseDto dto = new OrderResponseDto();
@@ -221,6 +226,30 @@ public class OrderService {
         cart.getItems().clear();
         cart.setTotalPrice(0.0);
         cartRepository.save(cart);
+
+        if (orderEventProducer != null) {
+            List<OrderPlacedEvent.OrderItemSummary> itemSummaries = new ArrayList<>();
+            if (savedOrder.getOrderItems() != null) {
+                for (OrderItem oi : savedOrder.getOrderItems()) {
+                    String pName = oi.getProduct() != null ? oi.getProduct().getName() : "VELMORA Item";
+                    String pImg = oi.getProduct() != null ? oi.getProduct().getImageUrl() : "";
+                    itemSummaries.add(new OrderPlacedEvent.OrderItemSummary(
+                            pName, oi.getQuantity(), oi.getPrice(), pImg));
+                }
+            }
+            OrderPlacedEvent event = new OrderPlacedEvent(
+                    savedOrder.getOrderId(),
+                    user.getUserId(),
+                    user.getName(),
+                    user.getEmail(),
+                    savedOrder.getTotalAmount(),
+                    savedOrder.getPaymentMethod(),
+                    savedOrder.getShippingAddress(),
+                    savedOrder.getOrderDate() != null ? savedOrder.getOrderDate().toString() : "",
+                    itemSummaries
+            );
+            orderEventProducer.publishOrderPlaced(event);
+        }
 
         return mapToOrderResponseDto(savedOrder);
     }
