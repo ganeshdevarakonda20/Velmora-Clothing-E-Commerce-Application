@@ -47,8 +47,10 @@ public class RedisConfig implements CachingConfigurer {
         return new CacheErrorHandler() {
             @Override
             public void handleCacheGetError(RuntimeException exception, Cache cache, Object key) {
-                log.warn("Redis GET failed for key '{}' in cache '{}'. Falling back to MySQL: {}",
-                        key, cache.getName(), exception.getMessage());
+                Throwable cause = exception.getCause();
+                log.warn("Redis GET failed for key '{}' in cache '{}'. Falling back to MySQL: {} | Cause: {}",
+                        key, cache.getName(), exception.getMessage(),
+                        cause != null ? cause.getMessage() : "none");
             }
 
             @Override
